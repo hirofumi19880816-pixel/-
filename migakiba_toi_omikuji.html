@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>磨き場｜朝の問いみくじ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --night:#161F36;
+    --dawn:#2E3A57;
+    --haze:#5A5670;
+    --washi:#F6F1E5;
+    --washi-line:#E4DCC8;
+    --ink:#2B2A31;
+    --ink-soft:#6B6759;
+    --shu:#B93A32;      /* 朱 */
+    --kin:#A98B3F;      /* 金茶 */
+    --mincho:'Shippori Mincho', serif;
+    --gothic:'Zen Kaku Gothic New', sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{min-height:100%;}
+  body{
+    font-family:var(--gothic);
+    color:var(--washi);
+    background:linear-gradient(180deg,var(--night) 0%,var(--dawn) 46%,#55506B 78%,#7A6473 100%);
+    background-attachment:fixed;
+    display:flex;justify-content:center;
+    padding:28px 16px 64px;
+  }
+  .app{width:100%;max-width:520px;}
+
+  /* ---------- header ---------- */
+  header{text-align:center;margin-bottom:30px;}
+  .brand{
+    font-family:var(--mincho);font-weight:600;
+    letter-spacing:.42em;text-indent:.42em;
+    font-size:13px;color:var(--kin);margin-bottom:10px;
+  }
+  h1{
+    font-family:var(--mincho);font-weight:700;
+    font-size:30px;letter-spacing:.14em;line-height:1.4;
+  }
+  .sub{
+    margin-top:12px;font-size:12.5px;line-height:1.9;
+    color:rgba(246,241,229,.72);letter-spacing:.06em;
+  }
+
+  /* ---------- selector cards ---------- */
+  .step{
+    background:rgba(246,241,229,.06);
+    border:1px solid rgba(246,241,229,.16);
+    border-radius:10px;padding:18px 18px 20px;margin-bottom:14px;
+    transition:border-color .3s;
+  }
+  .step.done{border-color:rgba(169,139,63,.55);}
+  .step-label{
+    display:flex;align-items:baseline;gap:10px;margin-bottom:13px;
+  }
+  .step-no{
+    font-family:var(--mincho);color:var(--kin);
+    font-size:12px;letter-spacing:.2em;white-space:nowrap;
+  }
+  .step-q{
+    font-family:var(--mincho);font-size:16.5px;font-weight:600;letter-spacing:.05em;
+  }
+  .opts{display:flex;gap:8px;}
+  .opt{
+    flex:1;appearance:none;border:1px solid rgba(246,241,229,.28);
+    background:transparent;color:var(--washi);
+    font-family:var(--gothic);font-size:13px;font-weight:500;letter-spacing:.04em;
+    padding:11px 4px;border-radius:6px;cursor:pointer;
+    transition:background .25s,border-color .25s,color .25s;
+  }
+  .opt:hover{border-color:rgba(246,241,229,.6);}
+  .opt:focus-visible{outline:2px solid var(--kin);outline-offset:2px;}
+  .opt.sel{
+    background:var(--washi);color:var(--ink);border-color:var(--washi);font-weight:700;
+  }
+
+  /* ---------- draw button ---------- */
+  .draw-wrap{text-align:center;margin:26px 0 8px;}
+  #drawBtn{
+    appearance:none;cursor:pointer;
+    font-family:var(--mincho);font-weight:700;
+    font-size:17px;letter-spacing:.3em;text-indent:.3em;
+    color:var(--washi);background:var(--shu);
+    border:none;border-radius:999px;
+    padding:16px 52px;
+    box-shadow:0 6px 22px rgba(185,58,50,.35);
+    transition:transform .2s,opacity .3s,box-shadow .2s;
+  }
+  #drawBtn:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 10px 26px rgba(185,58,50,.45);}
+  #drawBtn:focus-visible{outline:2px solid var(--washi);outline-offset:3px;}
+  #drawBtn:disabled{opacity:.35;cursor:not-allowed;box-shadow:none;}
+  .draw-hint{margin-top:10px;font-size:11.5px;color:rgba(246,241,229,.55);letter-spacing:.08em;}
+
+  /* ---------- result strip (おみくじ) ---------- */
+  #resultArea{margin-top:34px;display:none;}
+  #resultArea.show{display:block;}
+
+  .strip{
+    position:relative;margin:0 auto;
+    width:min(340px,92%);
+    background:
+      repeating-linear-gradient(90deg,transparent 0 46px,rgba(43,42,49,.035) 46px 47px),
+      var(--washi);
+    color:var(--ink);
+    border-radius:4px;
+    padding:34px 26px 30px;
+    box-shadow:0 18px 44px rgba(10,14,28,.5);
+    opacity:0;transform:translateY(26px) rotate(-.6deg);
+  }
+  .strip::before,.strip::after{
+    content:"";position:absolute;left:0;right:0;height:9px;
+    background-image:linear-gradient(135deg,var(--washi) 50%,transparent 50%),linear-gradient(225deg,var(--washi) 50%,transparent 50%);
+    background-size:14px 9px;background-repeat:repeat-x;
+  }
+  .strip::before{top:-8px;}
+  .strip::after{bottom:-8px;transform:scaleY(-1);}
+  .strip.reveal{animation:rise .8s cubic-bezier(.19,.9,.32,1.15) forwards;}
+  @keyframes rise{to{opacity:1;transform:translateY(0) rotate(0deg);}}
+
+  .strip-head{
+    display:flex;justify-content:space-between;align-items:flex-start;
+    border-bottom:1px solid var(--washi-line);padding-bottom:14px;margin-bottom:20px;
+  }
+  .strip-no{
+    font-family:var(--mincho);font-weight:600;
+    font-size:13px;letter-spacing:.24em;color:var(--ink-soft);
+  }
+  .seal{
+    width:44px;height:44px;border-radius:50%;
+    border:2px solid var(--shu);color:var(--shu);
+    display:flex;align-items:center;justify-content:center;
+    font-family:var(--mincho);font-weight:700;font-size:20px;
+    transform:rotate(-7deg);opacity:.88;
+  }
+  .strip-body{display:flex;gap:18px;min-height:190px;}
+  .cat-vert{
+    writing-mode:vertical-rl;
+    font-family:var(--mincho);font-weight:600;
+    font-size:13px;letter-spacing:.3em;
+    color:var(--shu);
+    border-right:1px solid var(--washi-line);
+    padding-right:12px;flex-shrink:0;
+  }
+  .q-text{
+    font-family:var(--mincho);font-weight:600;
+    font-size:20px;line-height:2.05;letter-spacing:.03em;
+    align-self:center;
+  }
+  .strip-foot{
+    margin-top:22px;padding-top:13px;border-top:1px solid var(--washi-line);
+    font-size:11px;line-height:1.8;color:var(--ink-soft);letter-spacing:.05em;
+  }
+
+  .again-wrap{text-align:center;margin-top:22px;display:flex;gap:12px;justify-content:center;}
+  .ghost-btn{
+    appearance:none;cursor:pointer;
+    background:transparent;color:var(--washi);
+    border:1px solid rgba(246,241,229,.4);border-radius:999px;
+    font-family:var(--gothic);font-size:13px;letter-spacing:.1em;
+    padding:11px 26px;transition:border-color .25s,background .25s;
+  }
+  .ghost-btn:hover{border-color:var(--washi);background:rgba(246,241,229,.08);}
+  .ghost-btn:focus-visible{outline:2px solid var(--kin);outline-offset:2px;}
+
+  /* shuffle overlay text */
+  #shuffling{
+    display:none;text-align:center;margin-top:36px;
+    font-family:var(--mincho);font-size:15px;letter-spacing:.3em;
+    color:rgba(246,241,229,.8);
+  }
+  #shuffling.on{display:block;animation:blink 1s ease-in-out infinite;}
+  @keyframes blink{0%,100%{opacity:.35}50%{opacity:1}}
+
+  footer{
+    margin-top:44px;text-align:center;
+    font-size:10.5px;letter-spacing:.14em;color:rgba(246,241,229,.4);
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .strip.reveal{animation:none;opacity:1;transform:none;}
+    #shuffling.on{animation:none;}
+    #drawBtn:hover:not(:disabled){transform:none;}
+  }
+  @media (max-width:380px){
+    h1{font-size:25px;}
+    .q-text{font-size:18px;}
+    .opt{font-size:12px;padding:10px 2px;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div class="brand">A C T G R I T ・ 磨 き 場</div>
+    <h1>朝の問いみくじ</h1>
+    <p class="sub">三つに答えて、一つを引く。<br>今朝のあなたに必要な問いが、六十の中から選ばれます。</p>
+  </header>
+
+  <section class="step" id="step1">
+    <div class="step-label"><span class="step-no">一</span><span class="step-q">今朝のエネルギーは？</span></div>
+    <div class="opts" role="group" aria-label="今朝のエネルギー">
+      <button class="opt" data-k="energy" data-v="low">しずか</button>
+      <button class="opt" data-k="energy" data-v="mid">ふつう</button>
+      <button class="opt" data-k="energy" data-v="high">みなぎる</button>
+    </div>
+  </section>
+
+  <section class="step" id="step2">
+    <div class="step-label"><span class="step-no">二</span><span class="step-q">今日、矢印を向けたい先は？</span></div>
+    <div class="opts" role="group" aria-label="矢印の向き">
+      <button class="opt" data-k="dir" data-v="inner">自分の内側</button>
+      <button class="opt" data-k="dir" data-v="action">行動・習慣</button>
+      <button class="opt" data-k="dir" data-v="outer">人・社会</button>
+    </div>
+  </section>
+
+  <section class="step" id="step3">
+    <div class="step-label"><span class="step-no">三</span><span class="step-q">どんな問いを引きたい？</span></div>
+    <div class="opts" role="group" aria-label="問いの深さ">
+      <button class="opt" data-k="tone" data-v="gentle">そっと整える</button>
+      <button class="opt" data-k="tone" data-v="deep">深く揺さぶる</button>
+      <button class="opt" data-k="tone" data-v="future">未来へ跳ぶ</button>
+    </div>
+  </section>
+
+  <div class="draw-wrap">
+    <button id="drawBtn" disabled>問いを引く</button>
+    <div class="draw-hint">三つすべてに答えると引けます</div>
+  </div>
+
+  <div id="shuffling">──　引いています　──</div>
+
+  <div id="resultArea">
+    <div class="strip" id="strip">
+      <div class="strip-head">
+        <div class="strip-no" id="stripNo">第〇番</div>
+        <div class="seal">磨</div>
+      </div>
+      <div class="strip-body">
+        <div class="cat-vert" id="stripCat"></div>
+        <div class="q-text" id="stripQ"></div>
+      </div>
+      <div class="strip-foot">この問いをワークシートの「Q.」欄に手書きで写してから、今朝の磨きを始めてください。</div>
+    </div>
+    <div class="again-wrap">
+      <button class="ghost-btn" id="againBtn">もう一度引く</button>
+      <button class="ghost-btn" id="copyBtn">問いをコピー</button>
+    </div>
+  </div>
+
+  <footer>MIGAKIBA CHECK-IN QUESTION LIST 60 ─ 3rd EDITION</footer>
+</div>
+
+<script>
+/* ============================================================
+   問いデータ 60問
+   cat: カテゴリ / dir: inner|action|outer / tone: gentle|deep|future
+============================================================ */
+const QUESTIONS = [
+  /* A 現在地・認識系 ─ 自分の今を知る (01-08) */
+  {no:1,  cat:"現在地・認識", q:"今、あなたが目を背けていることは何ですか？", dir:"inner",  tone:"deep"},
+  {no:2,  cat:"現在地・認識", q:"自分についている嘘があるとしたら、それは何ですか？", dir:"inner",  tone:"deep"},
+  {no:3,  cat:"現在地・認識", q:"「いつかやる」と言い続けていることは何ですか？", dir:"action", tone:"deep"},
+  {no:4,  cat:"現在地・認識", q:"今の自分に点数をつけるなら何点ですか？その理由は？", dir:"inner",  tone:"gentle"},
+  {no:5,  cat:"現在地・認識", q:"今、一番エネルギーを奪われていることは何ですか？", dir:"inner",  tone:"gentle"},
+  {no:6,  cat:"現在地・認識", q:"最近、時間を忘れて没頭したことは何ですか？", dir:"inner",  tone:"gentle"},
+  {no:7,  cat:"現在地・認識", q:"今のあなたが感じている「違和感」は、どこにありますか？", dir:"inner",  tone:"deep"},
+  {no:8,  cat:"現在地・認識", q:"最近、自分に問うのをやめてしまった問いは何ですか？", dir:"inner",  tone:"deep"},
+
+  /* B Be・アイデンティティ系 ─ なりたい自分 (09-16) */
+  {no:9,  cat:"Be・在り方", q:"あなたが「こう在りたい」と思う姿は何ですか？", dir:"inner",  tone:"future"},
+  {no:10, cat:"Be・在り方", q:"理想の自分とのギャップは、どこにありますか？", dir:"inner",  tone:"deep"},
+  {no:11, cat:"Be・在り方", q:"誰も見ていないとき、あなたはどんな人間ですか？", dir:"inner",  tone:"deep"},
+  {no:12, cat:"Be・在り方", q:"人からどう見られたくて、何を演じていますか？", dir:"inner",  tone:"deep"},
+  {no:13, cat:"Be・在り方", q:"「自分らしい」と感じるのは、どんな瞬間ですか？", dir:"inner",  tone:"gentle"},
+  {no:14, cat:"Be・在り方", q:"手放したい「自分のあり方」は何ですか？", dir:"inner",  tone:"deep"},
+  {no:15, cat:"Be・在り方", q:"あなたを一言で表すなら？その言葉を選んだ理由は？", dir:"inner",  tone:"gentle"},
+  {no:16, cat:"Be・在り方", q:"憧れる人の、どんな「在り方」に惹かれますか？", dir:"outer",  tone:"gentle"},
+
+  /* C Core・Must系 ─ 内的必然 (17-24) */
+  {no:17, cat:"Core・内的必然", q:"あなたが「やらずにいられないこと」は何ですか？", dir:"inner", tone:"gentle"},
+  {no:18, cat:"Core・内的必然", q:"「これだけは曲げられない」と思う価値観は何ですか？", dir:"inner", tone:"deep"},
+  {no:19, cat:"Core・内的必然", q:"あなたの「使命」を一言で言うと何ですか？", dir:"inner", tone:"future"},
+  {no:20, cat:"Core・内的必然", q:"あなたの「原点」はどこにありますか？", dir:"inner", tone:"gentle"},
+  {no:21, cat:"Core・内的必然", q:"あなたは何に幸せを感じる人間ですか？", dir:"inner", tone:"gentle"},
+  {no:22, cat:"Core・内的必然", q:"幼い頃から変わらない自分は、どんな自分ですか？", dir:"inner", tone:"gentle"},
+  {no:23, cat:"Core・内的必然", q:"怒りを感じるとき、あなたが守ろうとしている大切なものは何ですか？", dir:"inner", tone:"deep"},
+  {no:24, cat:"Core・内的必然", q:"消したい記憶があるとしたら、それは今のあなたに何を教えていますか？", dir:"inner", tone:"deep"},
+
+  /* D Action・習慣系 ─ 動きを作る (25-31) */
+  {no:25, cat:"Action・習慣", q:"あなたの「続けられない理由」の正体は何ですか？", dir:"action", tone:"deep"},
+  {no:26, cat:"Action・習慣", q:"今日の行動は、1ヶ月後の自分に何を残しますか？", dir:"action", tone:"future"},
+  {no:27, cat:"Action・習慣", q:"今日の予定の中で、本当は削るべきものは何ですか？", dir:"action", tone:"gentle"},
+  {no:28, cat:"Action・習慣", q:"やめると決めたら人生が変わる習慣は何ですか？", dir:"action", tone:"deep"},
+  {no:29, cat:"Action・習慣", q:"昨日、意図を持って使えた時間はどれくらいありましたか？", dir:"action", tone:"gentle"},
+  {no:30, cat:"Action・習慣", q:"「弱さ」だと感じているものは、どう扱えば力になりますか？", dir:"action", tone:"deep"},
+  {no:31, cat:"Action・習慣", q:"明日の朝の自分に、どんな指示を出しますか？", dir:"action", tone:"future"},
+
+  /* E 発信・表現系 ─ 言語化・アウトプット (32-38) */
+  {no:32, cat:"発信・表現", q:"あなたの「当たり前」は、誰かにとっての「価値」になりますか？", dir:"outer", tone:"gentle"},
+  {no:33, cat:"発信・表現", q:"あなたが「言葉にできていないこと」は何ですか？", dir:"inner", tone:"deep"},
+  {no:34, cat:"発信・表現", q:"あなたが「ずっと言えなかった本音」は何ですか？", dir:"inner", tone:"deep"},
+  {no:35, cat:"発信・表現", q:"誰に、何を、一番届けたいですか？", dir:"outer", tone:"future"},
+  {no:36, cat:"発信・表現", q:"あなたの発信をためらわせているものは何ですか？", dir:"outer", tone:"deep"},
+  {no:37, cat:"発信・表現", q:"最近、誰かの言葉で心に残ったものは？なぜ残ったのですか？", dir:"outer", tone:"gentle"},
+  {no:38, cat:"発信・表現", q:"語る価値があるのに、まだ語っていないあなたの経験は何ですか？", dir:"outer", tone:"gentle"},
+
+  /* F コミュニティ系 ─ 仲間との摩擦 (39-45) */
+  {no:39, cat:"コミュニティ", q:"あなたが今、一番欲しいものは何ですか？", dir:"inner", tone:"gentle"},
+  {no:40, cat:"コミュニティ", q:"あなたが「一人では気づけなかったこと」は何ですか？", dir:"outer", tone:"gentle"},
+  {no:41, cat:"コミュニティ", q:"あなたが「頼れていないこと」は何ですか？", dir:"outer", tone:"deep"},
+  {no:42, cat:"コミュニティ", q:"「ありがとう」を言えていない相手は、誰ですか？", dir:"outer", tone:"gentle"},
+  {no:43, cat:"コミュニティ", q:"人の行動でイラッとすること、それは自分の何を映していますか？", dir:"outer", tone:"deep"},
+  {no:44, cat:"コミュニティ", q:"仲間に与えられるのに、まだ差し出していないものは何ですか？", dir:"outer", tone:"deep"},
+  {no:45, cat:"コミュニティ", q:"距離を置いてしまっている人がいるとしたら、なぜですか？", dir:"outer", tone:"deep"},
+
+  /* G 統合・振り返り系 ─ 変容の確認 (46-52) */
+  {no:46, cat:"統合・振り返り", q:"この1週間で、自分について何を発見しましたか？", dir:"inner", tone:"gentle"},
+  {no:47, cat:"統合・振り返り", q:"過去の自分と今の自分、一番違うのは何ですか？", dir:"inner", tone:"gentle"},
+  {no:48, cat:"統合・振り返り", q:"「成長した」と実感するのは、どんな場面ですか？", dir:"inner", tone:"gentle"},
+  {no:49, cat:"統合・振り返り", q:"「自分はダメだ」と感じる瞬間、その声は誰の声ですか？", dir:"inner", tone:"deep"},
+  {no:50, cat:"統合・振り返り", q:"最近、手放せたものは何ですか？", dir:"inner", tone:"gentle"},
+  {no:51, cat:"統合・振り返り", q:"3ヶ月前の悩みを、今のあなたはどう見ていますか？", dir:"inner", tone:"gentle"},
+  {no:52, cat:"統合・振り返り", q:"変わっていないようで、実は変わり始めていることは何ですか？", dir:"inner", tone:"gentle"},
+
+  /* H 未来・宣言系 ─ 次へ向かう (53-60) */
+  {no:53, cat:"未来・宣言", q:"10年後の自分が今の自分にアドバイスするなら、何と言いますか？", dir:"inner",  tone:"future"},
+  {no:54, cat:"未来・宣言", q:"あなたにとって「愛」とは何ですか？", dir:"inner",  tone:"deep"},
+  {no:55, cat:"未来・宣言", q:"あなたが偉業を残すとしたら、どんなことですか？", dir:"outer",  tone:"future"},
+  {no:56, cat:"未来・宣言", q:"1年後、何を成し遂げていたら「最高の1年」だったと言えますか？", dir:"action", tone:"future"},
+  {no:57, cat:"未来・宣言", q:"もう心は決まっているのに、まだ宣言していないことは何ですか？", dir:"action", tone:"future"},
+  {no:58, cat:"未来・宣言", q:"恐れがゼロだったら、明日何をしますか？", dir:"action", tone:"future"},
+  {no:59, cat:"未来・宣言", q:"あなたの人生が本になるなら、次の章のタイトルは何ですか？", dir:"inner",  tone:"future"},
+  {no:60, cat:"未来・宣言", q:"今日、この場で宣言することは何ですか？", dir:"action", tone:"future"}
+];
+
+/* ============================================================
+   重複回避つき抽選アルゴリズム
+   1) 回答パターンごとの既出履歴（patternHist）→ 同じ答えでも同じ問いは出ない
+   2) 直近グローバル履歴（recent 最大12件）→ 別パターンでも直近の問いは避ける
+   3) パターン内の候補を出し尽くしたら、そのパターンの履歴だけ自動リセット
+   4) スコア = tone一致 + dir一致 + エネルギー補正 + 乱数 → softmax重み付き抽選
+   保存は localStorage（使えない環境ではメモリに自動フォールバック）
+============================================================ */
+const store = (() => {
+  try {
+    const t = "__migakiba_test__";
+    localStorage.setItem(t, "1"); localStorage.removeItem(t);
+    return {
+      get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+      set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+    };
+  } catch(e) {
+    const mem = {};
+    return { get:(k,d)=> (k in mem ? mem[k] : d), set:(k,v)=>{ mem[k]=v; } };
+  }
+})();
+
+const KEY_PATTERN = "migakiba_pattern_hist_v1";
+const KEY_RECENT  = "migakiba_recent_v1";
+const RECENT_MAX  = 12;
+
+function score(q, ans){
+  let s = 0;
+  if (q.tone === ans.tone) s += 4;
+  if (q.dir  === ans.dir)  s += 3;
+  if (ans.energy === "low"){
+    if (q.tone === "gentle") s += 2;
+    if (q.tone === "deep")   s -= 1.5;
+  } else if (ans.energy === "high"){
+    if (q.tone !== "gentle") s += 1;
+  }
+  s += Math.random() * 2;           // ゆらぎ（おみくじ性）
+  return s;
+}
+
+function weightedPick(cands, ans){
+  const weights = cands.map(q => Math.exp(score(q, ans) * 0.9));
+  let r = Math.random() * weights.reduce((a,b)=>a+b, 0);
+  for (let i = 0; i < cands.length; i++){
+    r -= weights[i];
+    if (r <= 0) return cands[i];
+  }
+  return cands[cands.length - 1];
+}
+
+function drawQuestion(ans){
+  const patternKey = `${ans.energy}|${ans.dir}|${ans.tone}`;
+  const patternHist = store.get(KEY_PATTERN, {});
+  const recent = store.get(KEY_RECENT, []);
+  const used = new Set(patternHist[patternKey] || []);
+
+  // 1) パターン既出を除外
+  let pool = QUESTIONS.filter(q => !used.has(q.no));
+  if (pool.length === 0){                 // 出し尽くした → このパターンだけリセット
+    patternHist[patternKey] = [];
+    used.clear();
+    pool = QUESTIONS.slice();
+  }
+  // 2) 直近グローバル履歴も除外（除外しすぎて空になるなら緩める）
+  const recentSet = new Set(recent);
+  const pool2 = pool.filter(q => !recentSet.has(q.no));
+  const finalPool = pool2.length > 0 ? pool2 : pool;
+
+  const picked = weightedPick(finalPool, ans);
+
+  // 履歴更新
+  patternHist[patternKey] = [...(patternHist[patternKey] || []), picked.no];
+  store.set(KEY_PATTERN, patternHist);
+  const newRecent = [...recent, picked.no].slice(-RECENT_MAX);
+  store.set(KEY_RECENT, newRecent);
+
+  return picked;
+}
+
+/* ============================================================ UI */
+const answers = { energy:null, dir:null, tone:null };
+const drawBtn = document.getElementById("drawBtn");
+
+document.querySelectorAll(".opt").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const k = btn.dataset.k;
+    answers[k] = btn.dataset.v;
+    btn.closest(".opts").querySelectorAll(".opt").forEach(b => b.classList.remove("sel"));
+    btn.classList.add("sel");
+    btn.closest(".step").classList.add("done");
+    drawBtn.disabled = !(answers.energy && answers.dir && answers.tone);
+  });
+});
+
+const kanji = ["〇","一","二","三","四","五","六","七","八","九"];
+function toKanjiNo(n){
+  if (n < 10) return "第" + kanji[n] + "番";
+  if (n === 10) return "第十番";
+  const tens = Math.floor(n / 10), ones = n % 10;
+  return "第" + (tens > 1 ? kanji[tens] : "") + "十" + (ones ? kanji[ones] : "") + "番";
+}
+
+let current = null;
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function runDraw(){
+  const shuffling = document.getElementById("shuffling");
+  const area = document.getElementById("resultArea");
+  const strip = document.getElementById("strip");
+  area.classList.remove("show");
+  strip.classList.remove("reveal");
+  drawBtn.disabled = true;
+  shuffling.classList.add("on");
+
+  const wait = reduceMotion ? 50 : 1100;
+  setTimeout(() => {
+    current = drawQuestion(answers);
+    document.getElementById("stripNo").textContent = toKanjiNo(current.no);
+    document.getElementById("stripCat").textContent = current.cat;
+    document.getElementById("stripQ").textContent = current.q;
+    shuffling.classList.remove("on");
+    area.classList.add("show");
+    void strip.offsetWidth;
+    strip.classList.add("reveal");
+    drawBtn.disabled = false;
+    if (!reduceMotion) strip.scrollIntoView({ behavior:"smooth", block:"center" });
+  }, wait);
+}
+
+drawBtn.addEventListener("click", runDraw);
+document.getElementById("againBtn").addEventListener("click", runDraw);
+
+document.getElementById("copyBtn").addEventListener("click", async (e) => {
+  if (!current) return;
+  const text = `【磨き場・今朝の問い】No.${String(current.no).padStart(2,"0")} ${current.cat}\nQ. ${current.q}`;
+  try { await navigator.clipboard.writeText(text); }
+  catch(err){
+    const ta = document.createElement("textarea");
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    document.execCommand("copy"); ta.remove();
+  }
+  const b = e.currentTarget; const orig = b.textContent;
+  b.textContent = "コピーしました";
+  setTimeout(()=>{ b.textContent = orig; }, 1400);
+});
+</script>
+</body>
+</html>
